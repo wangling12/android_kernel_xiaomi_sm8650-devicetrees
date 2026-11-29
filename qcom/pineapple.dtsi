@@ -326,9 +326,6 @@
 	ranges = <0 0 0 0xffffffff>;
 	compatible = "simple-bus";
 
-	disp_rdump_region@d5100000 {
-	};
-
 	psci {
 		compatible = "arm,psci-1.0";
 		method = "smc";
@@ -3220,8 +3217,8 @@
 	};
 
 	qfprom: qfprom@221c2000 {
-		compatible = "qcom,pineapple-qfprom", "qcom,qfprom";
-		reg = <0x221c2000 0x1000>;
+		compatible = "qcom,qfprom";
+		reg = <0x221c2000 0x2000>;
 		#address-cells = <1>;
 		#size-cells = <1>;
 		read-only;
@@ -3272,10 +3269,29 @@
 
 	/* hyp_reserved_mem doesn't correspond to an actual region. */
 
-	/* merged xbl_dtlog, xbl_ramdump and aop_image regions */
-	xbl_aop_merged_mem: xbl_aop_merged_region@81a00000 {
+	dump_display_mem: dump_display_region@816e0000 {
 		no-map;
-		reg = <0x0 0x81a00000 0x0 0x260000>;
+		reg = <0x0 0x816e0000 0x0 0x800>;
+	};
+
+	xbl_dtlog_mem: xbl_dtlog_region@81a00000 {
+		no-map;
+		reg = <0x0 0x81a00000 0x0 0x40000>;
+	};
+
+	xbl_md_mem: xbl_md_region@81bff000 {
+		no-map;
+		reg = <0x0 0x81bff000 0x0 0x1000>;
+	};
+
+	xbl_aop_image_mem: xbl_aop_image_region@81c00000 {
+		no-map;
+		reg = <0x0 0x81c00000 0x0 0x60000>;
+	};
+
+	xbl_ramdump_mem: xbl_ramdump_region@84a00000 {
+		no-map;
+		reg = <0x0 0x84a00000 0x0 0x200000>;
 	};
 
 	aop_cmd_db_mem: aop_cmd_db_region@81c60000 {
@@ -3372,7 +3388,7 @@
 		alloc-ranges = <0x0 0x00000000 0x0 0xffffffff>;
 		reusable;
 		alignment = <0x0 0x400000>;
-		size = <0x0 0x1400000>;
+		size = <0x0 0x1800000>;
 	};
 
 	qseecom_ta_mem: qseecom_ta_region {
@@ -3380,7 +3396,7 @@
 		alloc-ranges = <0x0 0x00000000 0x0 0xffffffff>;
 		reusable;
 		alignment = <0x0 0x400000>;
-		size = <0x0 0x1000000>;
+		size = <0x0 0x3400000>;
 	};
 
 	qmc_dma_mem: qmc_dma_region {
@@ -3458,7 +3474,7 @@
 
 	adsp_slpi_mem: adspslpi_region@9df00000 {
 		no-map;
-		reg = <0x0 0x9df00000 0x0 0x4080000>;
+		reg = <0x0 0x9df00000 0x0 0x4680000>;
 	};
 
 	/* uefi region can be reused by apps */
@@ -3479,7 +3495,7 @@
 
 	hwfence_shbuf: hwfence-shmem {
 		no-map;
-		reg = <0x0 0xd4e23000 0x0 0x2dd000>;
+		reg = <0x0 0xff100000 0x0 0x2dd000>;
 	};
 
 	vm_comm_mem: vm_comm_mem_region {
@@ -3498,9 +3514,7 @@
 	};
 
 	oem_vm_mem: oem_vm_region@f7c00000 {
-		compatible = "shared-dma-pool";
-		reg = <0x0 0xf7c00000 0x0 0x4c00000>;
-		reusable;
+		no-map;
 		alignment = <0x0 0x400000>;
 	};
 
@@ -3545,7 +3559,7 @@
 		alloc-ranges = <0x0 0x00000000 0x0 0xffffffff>;
 		reusable;
 		alignment = <0x0 0x400000>;
-		size = <0x0 0x2000000>;
+		size = <0x0 0x2800000>;
 		linux,cma-default;
 	};
 
@@ -3565,9 +3579,10 @@
 
 	ramoops_mem: ramoops_region {
 		compatible = "ramoops";
-		alloc-ranges = <0x0 0x00000000 0xffffffff 0xffffffff>;
-		size = <0x0 0x200000>;
-		pmsg-size = <0x200000>;
+		reg = <0x0 0xa7000000 0x0 0x400000>;
+		console-size = <0x100000>;
+		pmsg-size = <0x80000>;
+		record-size = <0x80000>;
 		mem-type = <2>;
 	};
 };
