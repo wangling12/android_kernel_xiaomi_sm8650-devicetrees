@@ -1,0 +1,9 @@
+out/
+qcom/out/
+Module.symvers
+modules.order
+.*.cmd
+*.o
+*.ko
+*.mod
+*.mod.c
