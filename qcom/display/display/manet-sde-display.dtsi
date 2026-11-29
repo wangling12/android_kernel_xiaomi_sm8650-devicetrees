@@ -1,0 +1,98 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/*
+ * manet display configuration.
+ *
+ * Built on top of the upstream pineapple MTP display setup; only the panel
+ * itself, its power rails and the DSI rails differ.
+ */
+
+#include "pineapple-sde-display-mtp.dtsi"
+#include "dsi-panel-n11u-42-02-0a-dsc-cmd.dtsi"
+
+/* manet specific panel power rails */
+&soc {
+	display_panel_vddd: display_panel_vddd {
+		compatible = "regulator-fixed";
+		regulator-name = "display_panel_vddd";
+		regulator-min-microvolt = <1070000>;
+		regulator-max-microvolt = <1070000>;
+		gpio = <&tlmm 28 0>;
+		enable-active-high;
+		regulator-boot-on;
+	};
+
+	dsi_panel_pwr_supply_N11u: dsi_panel_pwr_supply_N11u {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		qcom,panel-supply-entry@0 {
+			reg = <0>;
+			qcom,supply-name = "vddio";
+			qcom,supply-min-voltage = <1800000>;
+			qcom,supply-max-voltage = <1800000>;
+			qcom,supply-enable-load = <300000>;
+			qcom,supply-disable-load = <80>;
+			qcom,supply-post-on-sleep = <1>;
+			qcom,supply-post-off-sleep = <0>;
+			qcom,supply-pre-off-sleep = <25>;
+		};
+
+		qcom,panel-supply-entry@1 {
+			reg = <1>;
+			qcom,supply-name = "vddd-gpio";
+			qcom,supply-min-voltage = <1070000>;
+			qcom,supply-max-voltage = <1070000>;
+			qcom,supply-enable-load = <300000>;
+			qcom,supply-disable-load = <0>;
+			qcom,supply-post-on-sleep = <1>;
+			qcom,supply-post-off-sleep = <0>;
+			qcom,supply-pre-off-sleep = <15>;
+		};
+
+		qcom,panel-supply-entry@2 {
+			reg = <2>;
+			qcom,supply-name = "vddd-l11b";
+			qcom,supply-min-voltage = <1140000>;
+			qcom,supply-max-voltage = <1140000>;
+			qcom,supply-enable-load = <300000>;
+			qcom,supply-disable-load = <0>;
+			qcom,supply-post-on-sleep = <1>;
+			qcom,supply-post-off-sleep = <0>;
+			qcom,supply-pre-off-sleep = <15>;
+		};
+
+		qcom,panel-supply-entry@3 {
+			reg = <3>;
+			qcom,supply-name = "vci";
+			qcom,supply-min-voltage = <3000000>;
+			qcom,supply-max-voltage = <3000000>;
+			qcom,supply-enable-load = <300000>;
+			qcom,supply-disable-load = <0>;
+			qcom,supply-post-on-sleep = <10>;
+			qcom,supply-post-off-sleep = <0>;
+		};
+	};
+};
+
+/* L11B rail: the DSI vddd needs 1.14V on this board */
+&L11B {
+	regulator-min-microvolt = <1140000>;
+	regulator-max-microvolt = <1140000>;
+	qcom,init-voltage = <1140000>;
+};
+
+&dsi_n11u_42_02_0a_dsc_cmd {
+	qcom,panel-supply-entries = <&dsi_panel_pwr_supply_N11u>;
+};
+
+/* default panel is the n11u, not the upstream vtdr6130 */
+&sde_dsi {
+	vddd-l11b-supply = <&L11B>;
+	vddd-gpio-supply = <&display_panel_vddd>;
+	vdd-supply = <&L11B>;
+	vci-supply = <&L13B>;
+	vddio-supply = <&L2G>;
+	qcom,dsi-default-panel = <&dsi_n11u_42_02_0a_dsc_cmd>;
+	qcom,platform-te-gpio = <&tlmm 86 0>;
+	qcom,demura-panel-id = <0x0122e700 0x00000471>;
+};
