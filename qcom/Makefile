@@ -28,13 +28,36 @@ PINEAPPLE_BOARDS += \
 		 pineapplep-hdk-overlay.dtbo \
 		 pineapple-dpm-overlay.dtbo \
 		 pineapplep-aim500-overlay.dtbo \
-		 pineapplep-aim500-v2-overlay.dtbo
+		 pineapplep-aim500-v2-overlay.dtbo \
 
 
+# manet (Redmi K70 Pro) builds only what the stock firmware ships: four
+# pure-SoC base DTBs in the dtb segment of vendor_boot, and a single
+# manet-sm8650-overlay.dtbo in dtbo.img. All board level content lives in
+# that overlay, so the board x base combinations add-overlays() generates
+# are not wanted: for the Pineapple family alone that is 12 boards x 6
+# bases = 72 merged DTBs, and merge_dtbs.py turns every one of them into a
+# separate dtb.img entry (471 entries / 230 MB measured, against 4 entries
+# / 2.3 MB in the stock image). CONFIG_MANET_DTB is the manet counterpart
+# of the per-board DTB switches other sm8650 devices use.
+ifeq ($(CONFIG_MANET_DTB),y)
+MANET_BASE_DTB := pineapple-v2.dtb pineapple.dtb pineapplep-v2.dtb pineapplep.dtb
+manet-dtb-y += $(MANET_BASE_DTB) manet-sm8650-overlay.dtbo
+dtb-y += $(manet-dtb-y)
+else
 pineapple-dtb-$(CONFIG_ARCH_PINEAPPLE) += \
 	$(call add-overlays, $(PINEAPPLE_BOARDS) $(NOAPQ_PINEAPPLE_BOARDS),$(PINEAPPLE_BASE_DTB))\
 	$(call add-overlays, $(PINEAPPLE_BOARDS) $(APQ_PINEAPPLE_BOARDS),$(PINEAPPLE_APQ_BASE_DTB))
 pineapple-overlays-dtb-$(CONFIG_ARCH_PINEAPPLE) += $(PINEAPPLE_BOARDS) $(NOAPQ_PINEAPPLE_BOARDS) $(PINEAPPLE_BASE_DTB) $(PINEAPPLE_APQ_BASE_DTB)
+
+# manet: build the overlay but never merge it with a base DTB.
+# The stock dtbo.img ships this as a single bare overlay entry, and the
+# overlay references audio/camera labels (spf_core_platform, cam_cci0, ...)
+# that only exist in the vendor's already-merged base DTB, not in the
+# pure-SoC pineapple-v2.dtb. Merging would fail with FDT_ERR_NOTFOUND.
+dtbo-y += manet-sm8650-overlay.dtbo
+pineapple-overlays-dtb-$(CONFIG_ARCH_PINEAPPLE) += manet-sm8650-overlay.dtbo
+endif
 
 CLIFFS_BASE_DTB += cliffs.dtb cliffs7.dtb
 CLIFFS_APQ_BASE_DTB += cliffsp.dtb cliffs7p.dtb
@@ -56,10 +79,17 @@ CLIFFS_BOARDS += \
 		 cliffs-rcm-fhdp-kiwi-overlay.dtbo \
 		 cliffs-rcm-qhdp-kiwi-overlay.dtbo
 
+# CONFIG_ARCH_CLIFFS must stay enabled for the audio-kernel modules: their
+# Kbuild only pulls in config/pineappleauto.conf (which exports the whole
+# CONFIG_SND_SOC_* set, including WCD937X that machine_dlkm links against)
+# when this ARCH symbol is set. Its device trees, however, are not wanted on
+# manet, so the dtb rules below are gated on CONFIG_MANET_DTB instead.
+ifneq ($(CONFIG_MANET_DTB),y)
 pineapple-dtb-$(CONFIG_ARCH_CLIFFS) += \
 	$(call add-overlays, $(CLIFFS_BOARDS) $(NOAPQ_CLIFFS_BOARDS),$(CLIFFS_BASE_DTB))\
 	$(call add-overlays, $(CLIFFS_BOARDS),$(CLIFFS_APQ_BASE_DTB))
 pineapple-overlays-dtb-$(CONFIG_ARCH_CLIFFS) += $(CLIFFS_BOARDS) $(NOAPQ_CLIFFS_BOARDS) $(CLIFFS_BASE_DTB) $(CLIFFS_APQ_BASE_DTB)
+endif
 
 VOLCANO_BASE_DTB += volcano.dtb volcano6.dtb volcano6i-fp1.dtb volcano6i-fp2.dtb volcano6i-fp3.dtb volcano6i-fp4.dtb
 VOLCANO_APQ_BASE_DTB += volcano6p.dtb volcano6ip-fp1.dtb volcano6ip-fp2.dtb volcano6ip-fp3.dtb volcano6ip-fp4.dtb volcanop.dtb
@@ -90,10 +120,15 @@ VOLCANO_BOARDS += \
 		volcano6i-qrd-moselle-overlay.dtbo \
 		volcano6i-mtp-STSafe320-brahma-overlay.dtbo
 
+# CONFIG_ARCH_VOLCANO is likewise kept enabled for the audio-kernel modules;
+# its device trees are not wanted on manet, so gate the dtb rules on
+# CONFIG_MANET_DTB as well.
+ifneq ($(CONFIG_MANET_DTB),y)
 pineapple-dtb-$(CONFIG_ARCH_VOLCANO) += \
 	$(call add-overlays, $(VOLCANO_BOARDS) $(NOAPQ_VOLCANO_BOARDS),$(VOLCANO_BASE_DTB))\
 	$(call add-overlays, $(VOLCANO_BOARDS), $(VOLCANO_APQ_BASE_DTB))
 pineapple-overlays-dtb-$(CONFIG_ARCH_VOLCANO) += $(VOLCANO_BOARDS) $(NOAPQ_VOLCANO_BOARDS) $(VOLCANO_BASE_DTB) $(VOLCANO_APQ_BASE_DTB)
+endif
 
 dtb-y += $(pineapple-dtb-y)
 
@@ -762,7 +797,7 @@ sdmsteppeauto-overlays-dtb-$(CONFIG_ARCH_SA6155) += $(SA6155_BOARDS) $(SA6155P_B
 
 dtb-y += $(sdmsteppeauto-dtb-y)
 
-always-y        := $(dtb-y)
+always-y        := $(dtb-y) $(dtbo-y)
 subdir-y        := $(dts-dirs)
 subdir-y        += audio bt camera data display dsp eSE eva fingerprint graphics mm mmrm mm-sys nfc synx video wlan
 clean-files     := *.dtb *.dtbo
