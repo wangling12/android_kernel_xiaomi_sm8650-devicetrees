@@ -2279,6 +2279,7 @@
 		target = <&battery_charger>;
 
 		__overlay__ {
+			compatible = "xiaomi,manet-battery-charger", "qcom,battery-charger";
 			qcom,wireless-fw-name = "idt9418.bin";
 			qcom,thermal-mitigation = <0x2dc6c0 0x16e360 0xf4240 0x7a120>;
 			#cooling-cells = <0x2>;
